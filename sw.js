@@ -1,0 +1,3 @@
+const C="grade-v1",F=["./","index.html","Style.css","manifest.json","pictures/avocado-chicken-burger.jpg", "pictures/buffalo-chicken-burger.jpg", "pictures/chicken-bites.jpg", "pictures/chicken-tenders.jpg", "pictures/classic-cheeseburger.jpg", "pictures/classic-fries.jpg", "pictures/hero-banner.jpg", "pictures/seasoned-fries.jpg", "pictures/smash-onion-burger.jpg", "pictures/smoked-beef-burger.jpg", "pictures/swiss-smash-burger.jpg"];
+self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F))));
+self.addEventListener("fetch",e=>e.respondWith(fetch(e.request).catch(()=>caches.match(e.request))));
