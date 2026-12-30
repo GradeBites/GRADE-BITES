@@ -1,29 +1,31 @@
-GRADE BITES DIGITAL MENU
+GRADE BITES – DIGITAL MENU (SHINAS)
+Customer menu: https://gradebites.github.io/GRADE-BITES/
+Admin: https://gradebites.github.io/GRADE-BITES/admin.html
+Waiter station: private link generated in the owner admin panel. Keep the entire
+link, including #key=..., private and share it only with Shinas staff.
+The old kitchen.html page directs staff to the private waiter station.
 
-1. Keep index.html, Style.css, manifest.json, sw.js and the "pictures" folder together.
-2. PRICES: items with price:null show "Price to be confirmed" and cannot be added. Replace null with a
-   number (e.g. price:0.900): Classic Cheeseburger, Swiss Smash Burger, Avocado Chicken Burger,
-   Seasoned Fries, Chicken Bites, Chicken Tenders.
-3. INGREDIENTS: each item has ing:[...] (English) and ingAr:[...] (Arabic). Please check them are correct.
-4. PHOTOS IN WHATSAPP: upload the site online, then set siteUrl in CONFIG (top of the script), e.g.
-   siteUrl:"https://yourname.netlify.app/". Each ordered item then includes its photo link.
-5. WhatsApp number: CONFIG.whatsappNumber. Orders, waiter calls and bill requests all include customer
-   name, car/table number, service type and time.
-6. ALERT SOUND: plays only on the cafe phone via WhatsApp's own notification (see chat notes).
-7. Grade Signature Chicken Burger has no photo yet: add image:"pictures/xxx.jpg" to its line.
+OWNER SETUP
+Use the designated owner email. Choose your own password via First time? Create
+password, confirm the email from Supabase, then sign in. Other emails have no
+menu-write permissions. Edit items, prices, English/Arabic descriptions, display
+order and photos (JPG/PNG/WebP under 5 MB). Hiding an item removes it from the
+customer menu without permanently deleting its information.
+The menu refreshes on opening and every minute while open.
+New/updated photos upload to the Grade Bites public product-photo bucket.
+Generate/replace staff link in admin only when required; doing so invalidates
+the previous link. Staff do not need to sign in. They must tap Enable buzzer &
+voice once and keep the counter device open, awake and volume up. Bill requests
+have a separate tone. Calls use table numbers 1–100; duplicate open calls are
+suppressed. The old Firebase configuration is not used. Do not enable public
+Firebase read or write rules.
 
-CAFÉ BUZZER SCREEN (kitchen.html)
-- Photos cannot be attached to a WhatsApp message by a website; WhatsApp only shows a link preview.
-  kitchen.html shows every order with its photos, car/table number, and rings a loud buzzer until
-  staff tap "Got it". Open it on a cafe tablet/phone/PC and keep it open with the volume up.
-- One-time setup: 1) console.firebase.google.com > Add project. 2) Build > Realtime Database > Create
-  database. 3) Rules tab: {"rules":{"orders":{".read":true,".write":true}}} then Publish.
-  4) Copy the database address (https://xxxx-default-rtdb...firebaseio.com).
-  5) Paste it into CONFIG.firebaseUrl in index.html AND FIREBASE_URL in kitchen.html. 6) Upload all files.
-- Open yoursite/kitchen.html on the cafe device, tap "Start receiving orders" once.
-- Note: those rules let anyone who knows the address read/write orders; fine for a small cafe, not for sensitive data.
+WHATSAPP
+The customer places an order using the Shinas WhatsApp number +968 7606 5117.
+WhatsApp opens with the order details; the customer must press Send.
+Waiter calls and bill requests use the separate Grade Bites backend instead.
 
-ORDER PICTURE
-- In the send popup, "Send order as a picture" builds one image (name, car/table number, every item with
-  its photo, total). On phones it opens the share sheet: choose WhatsApp, then the cafe chat. On a PC it saves
-  the picture and opens the chat so you can attach it with the paperclip. A website cannot pick the chat for you.
+BACKEND
+Grade Bites uses its own Supabase project qnbptessakyfoplfunbb. The browser
+contains only a public publishable key, never a database password or secret key.
+Never commit an owner password, auth session or the private waiter link.

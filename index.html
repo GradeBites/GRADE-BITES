@@ -7,6 +7,8 @@
   <meta name="theme-color" content="#101010">
   <title>GRADE BITES | Digital Menu</title>
   <link rel="stylesheet" href="Style.css">
+  <meta name="referrer" content="no-referrer">
+  <style>.live-notice{padding:8px 0;font-size:.83rem;color:#ddd;line-height:1.4}.live-notice[hidden]{display:none}.service-table{display:grid;gap:7px;max-width:240px;margin:10px 0}.service-result{color:#fff;font-size:.85rem;min-height:1.2em;line-height:1.45}</style>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="pictures/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -50,6 +52,7 @@
         <div><p class="eyebrow">OUR MENU</p><h2>Choose your favourites</h2></div>
         <span class="menu-tag">MADE FRESH</span>
       </div>
+      <p id="liveNotice" class="live-notice" role="status">Connecting to the live menu…</p>
       <nav class="category-nav" id="categoryNav" aria-label="Menu categories"></nav>
       <div class="menu-grid" id="menuGrid"></div>
     </section>
@@ -69,6 +72,8 @@
 
     <section class="service-panel">
       <div class="service-copy"><p class="eyebrow">NEED A HAND?</p><h2>We're right here.</h2><p>Tap below and let our team know.</p></div>
+      <label class="service-table" for="serviceTable">Table number (1–100)<input class="text-field" id="serviceTable" type="number" inputmode="numeric" min="1" max="100" step="1" placeholder="Enter table number"></label>
+      <div id="serviceResult" class="service-result" role="status"></div>
       <button class="secondary-btn" id="waiterCall" type="button">🔔 Call a waiter</button>
       <button class="text-btn" id="billRequest" type="button">Request the bill</button>
     </section>
@@ -147,6 +152,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+<script src="backend.js"></script>
 <script>
 const CONFIG = {
   // Café WhatsApp number with country code, digits only.
@@ -174,7 +180,7 @@ const CONFIG = {
   ]
 };
 
-const menu = [
+let menu = [
   {id:1,name:"THE ORIGINAL",ar:"ذا أوريجنال",desc:"(Double beef, American cheese, pickles, ketchup & mustard.)",
    descAr:"(دبل لحم، جبن أمريكي، مخلل، كاتشب ومسترد.)",category:"BEEF BURGERS",price:1.500,image:"pictures/classic-cheeseburger.jpg",
     ing:["Double beef, American cheese, pickles, ketchup & mustard."],
@@ -256,6 +262,7 @@ const menu = [
     ingAr:["مشروب غازي بارد"]}*/
 ];
 
+let liveReady=false;
 let cart = {};
 let currentCategory = "All";
 let orderMode = "car";
@@ -269,15 +276,15 @@ function toast(m){$("toast").textContent=m;$("toast").classList.add("show");setT
 function categories(){return ["All",...new Set(menu.map(i=>i.category))];}
 
 function renderCategories(){
-  $("categoryNav").innerHTML=categories().map(c=>`<button class="category-btn ${c===currentCategory?"active":""}" data-category="${c}">${c}</button>`).join("");
+  $("categoryNav").innerHTML=categories().map(c=>`<button class="category-btn ${c===currentCategory?"active":""}" data-category="${escHtml(c)}">${escHtml(c)}</button>`).join("");
   document.querySelectorAll("[data-category]").forEach(b=>b.addEventListener("click",()=>{currentCategory=b.dataset.category;renderCategories();renderMenu();}));
 }
 
 function renderMenu(){
   const items=menu.filter(i=>currentCategory==="All"||i.category===currentCategory);
-  $("menuGrid").innerHTML=items.map(item=>`<article class="food-card" data-open="${item.id}" tabindex="0" role="button" aria-label="View ${item.name}">
-    <div class="food-icon">${item.image?`<img src="${item.image}" alt="${item.name}" loading="lazy">`:item.icon}</div>
-    <div class="food-info"><h3>${language==="en"?item.name:item.ar}</h3><p>${language==="en"?item.desc:item.descAr}</p>
+  $("menuGrid").innerHTML=items.map(item=>`<article class="food-card" data-open="${item.id}" tabindex="0" role="button" aria-label="View ${escHtml(item.name)}">
+    <div class="food-icon">${item.image?`<img src="${escHtml(item.image)}" alt="${escHtml(item.name)}" loading="lazy">`:escHtml(item.icon||"🍔")}</div>
+    <div class="food-info"><h3>${escHtml(language==="en"?item.name:item.ar)}</h3><p>${escHtml(language==="en"?item.desc:item.descAr)}</p>
       <div class="food-bottom"><span class="food-price">${item.price===null?"Price to be confirmed":money(item.price)}</span>
       <button class="add-btn" data-add="${item.id}" ${item.price===null?"disabled title='Price not set yet'":""}>+ Add</button></div>
     </div></article>`).join("");
@@ -292,14 +299,14 @@ function renderMenu(){
 
 /* ---------- Product modal ---------- */
 function openProduct(id){
-  modalItem=byId(id);modalQty=1;
-  $("pmPhoto").innerHTML=modalItem.image?`<img src="${modalItem.image}" alt="${modalItem.name}">`:modalItem.icon;
+  modalItem=byId(id);if(!modalItem)return;modalQty=1;
+  $("pmPhoto").innerHTML=modalItem.image?`<img src="${escHtml(modalItem.image)}" alt="${escHtml(modalItem.name)}">`:modalItem.icon;
   const ar=language==="ar";
   $("pmName").textContent=ar?modalItem.ar:modalItem.name;
   $("pmAr").textContent=ar?modalItem.name:modalItem.ar;
   $("pmDesc").textContent=ar?modalItem.descAr:modalItem.desc;
   $("pmIngTitle").textContent=ar?"المكونات":"Ingredients";
-  $("pmIng").innerHTML=(ar?modalItem.ingAr:modalItem.ing).map(x=>`<li>${x}</li>`).join("");
+  $("pmIng").innerHTML=(ar?modalItem.ingAr:modalItem.ing).map(x=>`<li>${escHtml(x)}</li>`).join("");
   $("pmPrice").textContent=modalItem.price===null?"Price to be confirmed":money(modalItem.price);
   $("pmQty").textContent=1;
   $("pmAdd").disabled=modalItem.price===null;
@@ -326,8 +333,8 @@ function renderCart(){
   if(!entries.length){$("cartItems").innerHTML='<p class="empty-state">Your cart is waiting for something delicious.</p>';$("cartTotal").textContent=money(0);return;}
   $("cartItems").innerHTML=entries.map(([id,qty])=>{
     const item=byId(id);
-    const thumb=item.image?`<span class="cart-thumb"><img src="${item.image}" alt=""></span>`:`<span class="cart-thumb">${item.icon}</span>`;
-    return `<div class="cart-line"><div class="cl-main">${thumb}<div><strong>${item.name}</strong><small>${money(item.price)} each</small></div></div><div class="qty-controls"><button data-minus="${id}" aria-label="Remove one">−</button><b>${qty}</b><button data-plus="${id}" aria-label="Add one">+</button></div></div>`;
+    const thumb=item.image?`<span class="cart-thumb"><img src="${escHtml(item.image)}" alt=""></span>`:`<span class="cart-thumb">${escHtml(item.icon||"🍔")}</span>`;
+    return `<div class="cart-line"><div class="cl-main">${thumb}<div><strong>${escHtml(item.name)}</strong><small>${money(item.price)} each</small></div></div><div class="qty-controls"><button data-minus="${id}" aria-label="Remove one">−</button><b>${qty}</b><button data-plus="${id}" aria-label="Add one">+</button></div></div>`;
   }).join("");
   $("cartTotal").textContent=money(total());
   document.querySelectorAll("[data-minus]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.minus;cart[id]--;if(cart[id]<=0)delete cart[id];renderCart();}));
@@ -380,7 +387,7 @@ function showOrderView(h){
 $("ovClose").addEventListener("click",closeModals);
 
 /* ---------- Locations (top-right 📍 button) ---------- */
-const adminUp=/[?&]admin/.test(location.search);   // photo upload buttons show only on yoursite/?admin
+const adminUp=false;   // photo upload buttons show only on yoursite/?admin
 function locPhoto(i){try{return localStorage.getItem("gbLocPhoto"+i)||"";}catch(e){return "";}}
 function renderLocations(){
   const ar=language==="ar";
@@ -460,7 +467,7 @@ function openWhatsApp(message,title,payload){
 
 /* ---------- Order picture (items + photos in one image) ---------- */
 let cardBlob=null,lastUrl="";
-function loadImg(src){return new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;});}
+function loadImg(src){return new Promise(r=>{if(!src)return r(null);const i=new Image();if(/^https?:/.test(src))i.crossOrigin="anonymous";i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;});}
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
 async function orderCardBlob(){
   const entries=Object.entries(cart).filter(([,q])=>q>0);
@@ -552,6 +559,7 @@ function gradeOrderFallback(draft){
   $("sendModal").classList.add("open");
 }
 $("submitOrder").addEventListener("click",()=>{
+  if(!liveReady){toast("Please reload to confirm the current menu before ordering.");return;}
   if(!orderLines().length){toast("Please add at least one item.");return;}
   if(needInfo())return;
   if(!/^\d{8,15}$/.test(waNumber())){toast("Restaurant WhatsApp is unavailable.");return;}
@@ -560,15 +568,17 @@ $("submitOrder").addEventListener("click",()=>{
   // Keep the WhatsApp handoff synchronous; the guest presses Send there.
   try{window.location.assign(draft.url);}catch(e){gradeOrderFallback(draft);}
 });
-$("waiterCall").addEventListener("click",()=>{
-  if(needInfo())return;
-  openWhatsApp(["🔔🔔 *GRADE BITES — WAITER CALL (URGENT)* 🔔🔔","",...infoBlock(),"","Customer is requesting a waiter. Please come now."].join("\n"),"Waiter call ready 🔔",basePayload("waiter"));
-});
-$("billRequest").addEventListener("click",()=>{
-  if(needInfo())return;
-  openWhatsApp(["🧾🧾 *GRADE BITES — BILL REQUEST* 🧾🧾","",...infoBlock(),"","Customer is requesting the bill. Please bring it."].join("\n"),"Bill request ready 🧾",basePayload("bill"));
-});
-
+async function sendService(kind){
+ const el=$("serviceTable"),raw=el.value.trim()||(orderMode==="table"?locationText():""),table=Number(raw);
+ if(!/^\d{1,3}$/.test(raw)||!Number.isInteger(table)||table<1||table>100){el.focus();$("serviceResult").textContent="Enter your table number from 1 to 100.";return;}
+ el.value=table;const buttons=[$("waiterCall"),$("billRequest")];buttons.forEach(b=>b.disabled=true);$("serviceResult").textContent="Sending your request…";
+ try{const result=await GradeBackend.call(table,kind);if(!["sent","already_requested"].includes(result?.status))throw new Error("Request not confirmed");$("serviceResult").textContent=result.status==="sent"?(kind==="waiter"?"Waiter requested. Please wait for our team.":"Bill requested. We'll bring it to your table."):"Your request is already with our team. Please wait.";popupSound();}
+ catch(e){$("serviceResult").textContent="Not sent. Please try again or ask our staff directly.";}
+ finally{buttons.forEach(b=>b.disabled=false)}
+}
+$("waiterCall").addEventListener("click",()=>sendService("waiter"));
+$("billRequest").addEventListener("click",()=>sendService("bill"));
+$("locationNumber").addEventListener("input",()=>{if(orderMode==="table")$("serviceTable").value=$("locationNumber").value;});
 document.querySelectorAll(".mode-btn").forEach(btn=>btn.addEventListener("click",()=>{
   if(orderMode!==btn.dataset.mode)$("locationNumber").value="";
   orderMode=btn.dataset.mode;$("locationNumber").inputMode=orderMode==="table"?"numeric":"text";$("locationNumber").maxLength=orderMode==="table"?3:30;document.querySelectorAll(".mode-btn").forEach(b=>b.classList.toggle("active",b===btn));
@@ -581,7 +591,27 @@ $("langToggle").addEventListener("click",()=>{
   $("locTxt").textContent=language==="en"?"Locations":"المواقع";if($("locModal").classList.contains("open"))renderLocations();
 });
 renderCategories();renderMenu();renderCart();
-(function(){const h=location.hash,o=h.match(/^#order=(.+)/),m=h.match(/^#item-(\d+)/);if(o)showOrderView(o[1]);else if(m&&byId(m[1]))openProduct(m[1]);})();
+let syncing=false;
+async function syncMenu(){
+ if(syncing)return;syncing=true;
+ try{
+  const rows=await GradeBackend.publicMenu();if(!Array.isArray(rows))throw new Error("Menu not returned");
+  const updated=rows.map(GradeBackend.normalize).filter(i=>Number.isInteger(i.id)&&Number.isFinite(i.price)&&i.name&&i.category);
+  if(JSON.stringify(updated)!==JSON.stringify(menu)){
+   const old=menu;menu=updated;let adjusted=false;
+   for(const id of Object.keys(cart)){const item=byId(id);if(!item){delete cart[id];adjusted=true;}else if(old.find(p=>p.id===item.id)?.price!==item.price)adjusted=true;}
+   if(adjusted)toast("Menu changed. Please check your updated cart.");
+   if(!categories().includes(currentCategory))currentCategory="All";
+   if(modalItem&&$("productModal").classList.contains("open"))closeModals();
+   renderCategories();renderMenu();renderCart();
+  }
+  liveReady=true;$("liveNotice").hidden=true;
+ }catch(e){liveReady=false;$("liveNotice").hidden=false;$("liveNotice").textContent="Live menu is temporarily unavailable. Prices may be outdated; please reload before ordering."}
+ finally{syncing=false;}
+}
+(async function(){const t=new URLSearchParams(location.search).get("table");if(t&&/^\d{1,3}$/.test(t)&&Number(t)>=1&&Number(t)<=100){document.querySelector('[data-mode="table"]').click();$("locationNumber").value=t;$("serviceTable").value=t;}await syncMenu();const h=location.hash,o=h.match(/^#order=(.+)/),m=h.match(/^#item-(\d+)/);if(o)showOrderView(o[1]);else if(m&&byId(m[1]))openProduct(m[1]);})();
+setInterval(syncMenu,60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncMenu()});
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
 </script>
 </body>
